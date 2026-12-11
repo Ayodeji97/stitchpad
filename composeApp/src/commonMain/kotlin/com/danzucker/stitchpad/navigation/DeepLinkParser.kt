@@ -46,6 +46,26 @@ object DeepLinkParser {
     }
 
     /**
+     * True when [url] is the Upgrade link opened on the way BACK from a completed Paystack
+     * checkout, so the app should land on Settings (where the new plan shows) and not on
+     * the Upgrade picker again. Two shapes reach us:
+     *  - `stitchpad://upgrade?paid=1`, the "Back to StitchPad" button on the website's
+     *    payment-received page, and
+     *  - Paystack's own redirect to the callback URL, `.../upgrade?trxref=&reference=`,
+     *    on the occasions the OS hands that App Link straight to the app.
+     * Check this BEFORE [parseUpgrade]: both shapes are also valid Upgrade links.
+     */
+    fun isPaymentReturn(url: String?): Boolean {
+        if (url == null || (!isExactRoute(url, CUSTOM_SCHEME_BASE) && !isExactRoute(url, universalLinkBase))) {
+            return false
+        }
+        val query = parseQuery(url)
+        return query["paid"] == "1" ||
+            !query["reference"].isNullOrBlank() ||
+            !query["trxref"].isNullOrBlank()
+    }
+
+    /**
      * Returns the bearer gift code when [url] is a gift-claim deep link
      * (https://link.getstitchpad.com/claim?code= from the gift email, or the
      * stitchpad://claim?code= custom scheme for Apple Mail / manual taps), or null

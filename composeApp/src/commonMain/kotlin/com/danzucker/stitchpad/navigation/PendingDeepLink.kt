@@ -19,6 +19,9 @@ enum class DeepLinkTarget {
 
     /** Join-request push (owner): the Team screen, where the request is approved. */
     TEAM,
+
+    /** Return from a completed Paystack checkout: Settings, where the new plan shows. */
+    SETTINGS,
 }
 
 /** Plan to pre-select on the Upgrade screen when arriving via a renewal deep link. */

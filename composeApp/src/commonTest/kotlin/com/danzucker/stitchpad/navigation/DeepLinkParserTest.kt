@@ -2,9 +2,50 @@ package com.danzucker.stitchpad.navigation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DeepLinkParserTest {
+
+    @Test
+    fun paymentReturn_customSchemeWithPaidFlag_isRecognised() {
+        assertTrue(DeepLinkParser.isPaymentReturn("stitchpad://upgrade?paid=1"))
+    }
+
+    @Test
+    fun paymentReturn_paystackCallbackWithReference_isRecognised() {
+        assertTrue(
+            DeepLinkParser.isPaymentReturn(
+                "https://link.getstitchpad.com/upgrade?trxref=sp_abc_123&reference=sp_abc_123",
+            ),
+        )
+    }
+
+    @Test
+    fun paymentReturn_trxrefAlone_isRecognised() {
+        assertTrue(DeepLinkParser.isPaymentReturn("https://link.getstitchpad.com/upgrade?trxref=sp_abc_123"))
+    }
+
+    @Test
+    fun paymentReturn_plainRenewLink_isNotAPaymentReturn() {
+        assertFalse(DeepLinkParser.isPaymentReturn("stitchpad://upgrade"))
+        assertFalse(DeepLinkParser.isPaymentReturn("https://link.getstitchpad.com/upgrade?tier=pro&cadence=monthly"))
+    }
+
+    @Test
+    fun paymentReturn_blankOrOtherValues_areNotAPaymentReturn() {
+        assertFalse(DeepLinkParser.isPaymentReturn("stitchpad://upgrade?paid=0"))
+        assertFalse(DeepLinkParser.isPaymentReturn("stitchpad://upgrade?paid="))
+        assertFalse(DeepLinkParser.isPaymentReturn("https://link.getstitchpad.com/upgrade?reference="))
+    }
+
+    @Test
+    fun paymentReturn_otherRoutesAndNull_areNotAPaymentReturn() {
+        assertFalse(DeepLinkParser.isPaymentReturn("https://link.getstitchpad.com/claim?reference=abc"))
+        assertFalse(DeepLinkParser.isPaymentReturn("https://getstitchpad.com/upgrade?reference=abc"))
+        assertFalse(DeepLinkParser.isPaymentReturn(null))
+    }
 
     @Test
     fun customScheme_withoutQuery_isUpgradeWithEmptyPreselect() {
