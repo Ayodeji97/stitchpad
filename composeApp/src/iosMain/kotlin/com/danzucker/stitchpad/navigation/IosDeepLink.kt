@@ -16,6 +16,12 @@ import org.koin.mp.KoinPlatform
 @Suppress("ReturnCount") // one early return per deep-link kind reads clearer than nesting
 fun handleIosDeepLink(url: String): Boolean {
     val holder = KoinPlatform.getKoin().get<PendingDeepLinkHolder>()
+    // Back from a completed checkout: Settings, not the Upgrade picker. Checked before
+    // parseUpgrade because a payment-return URL is also a valid Upgrade link.
+    if (DeepLinkParser.isPaymentReturn(url)) {
+        holder.set(DeepLinkTarget.SETTINGS)
+        return true
+    }
     val upgrade = DeepLinkParser.parseUpgrade(url)
     if (upgrade != null) {
         holder.setUpgrade(upgrade.tier, upgrade.cadence)

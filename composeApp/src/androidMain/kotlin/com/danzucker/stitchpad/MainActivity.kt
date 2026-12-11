@@ -49,18 +49,7 @@ class MainActivity : ComponentActivity() {
         // Renewal-reminder email "Renew" button. Accepts both the https App Link
         // (https://link.getstitchpad.com/upgrade?tier=&cadence=, the form the email uses)
         // and the legacy custom scheme (stitchpad://upgrade?...), via the shared parser.
-        val preselect = if (intent.action == Intent.ACTION_VIEW) {
-            DeepLinkParser.parseUpgrade(intent.dataString)
-        } else {
-            null
-        }
-        if (preselect != null) {
-            pendingDeepLink.setUpgrade(tier = preselect.tier, cadence = preselect.cadence)
-            // Consume so a recreate (e.g. rotation) doesn't re-fire the deep link.
-            intent.data = null
-            setIntent(intent)
-            return
-        }
+        if (handleUpgradeLink(intent)) return
         // Gift-claim email link (https://link.getstitchpad.com/claim?code=, also the
         // stitchpad://claim?code= custom scheme), via the shared parser.
         val claimCode = if (intent.action == Intent.ACTION_VIEW) {
@@ -105,6 +94,26 @@ class MainActivity : ComponentActivity() {
      * Dispatches a push notification tap carrying `target`/`orderId` extras (set by
      * StitchPadMessagingService on the tap PendingIntent) via the shared [PushTargetParser].
      */
+    /**
+     * Handles the two Upgrade-link shapes and reports whether [intent] was one of them.
+     *  - Back from a completed Paystack checkout (the website's "Back to StitchPad" button,
+     *    or Paystack's callback App Link): land on Settings, not Upgrade.
+     *  - Renewal-reminder "Renew" link: the Upgrade screen with the plan pre-selected.
+     */
+    private fun handleUpgradeLink(intent: Intent): Boolean {
+        val url = intent.dataString.takeIf { intent.action == Intent.ACTION_VIEW }
+        val preselect = DeepLinkParser.parseUpgrade(url) ?: return false
+        if (DeepLinkParser.isPaymentReturn(url)) {
+            pendingDeepLink.set(DeepLinkTarget.SETTINGS)
+        } else {
+            pendingDeepLink.setUpgrade(tier = preselect.tier, cadence = preselect.cadence)
+        }
+        // Consume so a recreate (e.g. rotation) doesn't re-fire the deep link.
+        intent.data = null
+        setIntent(intent)
+        return true
+    }
+
     private fun handlePushTapExtras(intent: Intent) {
         val targetExtra = intent.getStringExtra(PUSH_TARGET_EXTRA) ?: return
         val data = buildMap {
@@ -119,7 +128,12 @@ class MainActivity : ComponentActivity() {
             DeepLinkTarget.DASHBOARD -> pendingDeepLink.set(DeepLinkTarget.DASHBOARD)
             DeepLinkTarget.FOUNDING_TAILORS -> pendingDeepLink.set(DeepLinkTarget.FOUNDING_TAILORS)
             DeepLinkTarget.TEAM -> pendingDeepLink.set(DeepLinkTarget.TEAM)
-            DeepLinkTarget.UPGRADE, DeepLinkTarget.CLAIM_GIFT, DeepLinkTarget.JOIN_WORKSHOP, null -> Unit
+            DeepLinkTarget.UPGRADE,
+            DeepLinkTarget.CLAIM_GIFT,
+            DeepLinkTarget.JOIN_WORKSHOP,
+            DeepLinkTarget.SETTINGS,
+            null,
+            -> Unit
         }
         // Consume the extras so a later recreate (e.g. rotation) doesn't re-fire the
         // deep link and yank the user back to it.

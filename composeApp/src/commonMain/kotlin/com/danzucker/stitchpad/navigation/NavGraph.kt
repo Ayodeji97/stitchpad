@@ -190,6 +190,7 @@ private val ACCOUNT_SCOPED_DEEP_LINKS = setOf(
     DeepLinkTarget.DASHBOARD,
     DeepLinkTarget.FOUNDING_TAILORS,
     DeepLinkTarget.TEAM,
+    DeepLinkTarget.SETTINGS,
 )
 
 /**

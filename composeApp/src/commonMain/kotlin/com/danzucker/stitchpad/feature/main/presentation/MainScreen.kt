@@ -847,6 +847,16 @@ private fun handleInnerDeepLink(
             pendingDeepLink.clear()
             innerNavController.navigate(TeamRoute) { launchSingleTop = true }
         }
+        // Back from a completed Paystack checkout. The tailor left from the Upgrade
+        // screen, so drop it from the back stack: Back from Settings must not return
+        // them to the plan picker they have just paid on.
+        DeepLinkTarget.SETTINGS -> {
+            pendingDeepLink.clear()
+            innerNavController.navigate(SettingsRoute) {
+                popUpTo(UpgradeRoute) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
         DeepLinkTarget.DASHBOARD -> {
             pendingDeepLink.clear()
             innerNavController.navigate(DashboardRoute) {
